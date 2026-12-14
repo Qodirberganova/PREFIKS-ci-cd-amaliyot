@@ -27,3 +27,36 @@ jobs:
  
       - name: Testlarni ishga tushirish
         run: pytest -v
+ 
+  deploy:
+    name: Saytni joylashtirish
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Kodni yuklab olish
+        uses: actions/checkout@v4
+ 
+      - name: Versiya va vaqtni sahifaga yozish
+        run: |
+          sed -i "s/COMMIT_SHA/${GITHUB_SHA::7}/" sayt/index.html
+          sed -i "s/VAQT/$(date -u '+%Y-%m-%d %H:%M UTC')/" sayt/index.html
+ 
+      - name: Pages sozlash
+        uses: actions/configure-pages@v5
+ 
+      - name: Saytni paketlash
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: sayt
+ 
+      - name: Saytni joylashtirish
+        id: deployment
+        uses: actions/deploy-pages@v4
